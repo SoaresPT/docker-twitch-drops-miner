@@ -43,6 +43,7 @@ RUN apt-get update && \
     passwd \
     openssl \
     curl \
+    socat \
     xvfb \
     x11vnc \
     novnc \
@@ -67,7 +68,11 @@ COPY --chmod=777 --from=downloader /TwitchDropsMiner /TwitchDropsMiner/TwitchDro
 COPY entrypoint-webui.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
-EXPOSE 5800
+# Supervisor that relaunches the miner, plus the optional restart endpoint
+COPY --chmod=755 tdm-supervise.sh /usr/local/bin/tdm-supervise
+COPY --chmod=755 tdm-restart-handler.sh /usr/local/bin/tdm-restart-handler
+
+EXPOSE 5800 5801
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
     CMD sh -c 'protocol=http; [ "${SECURE_CONNECTION:-0}" = "1" ] && protocol=https; \

@@ -103,6 +103,9 @@ The noVNC viewer uses the same WebUI port (`5800` by default), including HTTPS w
 | `SECURE_CONNECTION` | Enable HTTPS (`0` = disabled, `1` = enabled)<br>See [Security](#-security) | `0` |
 | `USER_ID` | User ID for file permissions (fallback, see below) | `1000` |
 | `GROUP_ID` | Group ID for file permissions (fallback, see below) | `1000` |
+| `RESTART_TOKEN` | Enables the restart endpoint and sets its secret token<br>See [Restart Endpoint](#-restart-endpoint) | _(disabled)_ |
+| `RESTART_PORT` | Port the restart endpoint listens on | `5801` |
+| `RESTART_GRACE` | Seconds to wait for the miner to exit before killing it | `20` |
 
 ### User and File Permissions
 
@@ -142,6 +145,30 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
     restart: unless-stopped
 ```
+
+## 🔁 Restart Endpoint
+
+The miner runs under a small supervisor that relaunches it whenever it exits, so a crash no longer stops the container. It can also get stuck while still answering `/health`. For that case, set `RESTART_TOKEN` to enable an HTTP endpoint that restarts the miner on demand, without touching the container or logging into the host.
+
+```yaml
+    ports:
+      - "5800:5800"
+      - "5801:5801"
+    environment:
+      - RESTART_TOKEN=change-me-to-a-long-random-string  # e.g. openssl rand -hex 32
+```
+
+Trigger a restart with either of:
+
+```bash
+curl -X POST -H "Authorization: Bearer <token>" http://localhost:5801/restart
+# or open this in a browser / bookmark it:
+http://localhost:5801/restart?token=<token>
+```
+
+It returns `202 Accepted` and the miner restarts within a few seconds; a wrong or missing token returns `401`. The miner is asked to exit cleanly and is killed if it hasn't stopped after `RESTART_GRACE` seconds. Your login is kept in the config volume, so no new login is needed.
+
+The endpoint is plain HTTP and the token is the only protection. When exposing it beyond your machine, put it behind a reverse proxy with HTTPS, and prefer the `Authorization` header: a token in the URL can end up in proxy logs and browser history.
 
 ## 🔧 Configuration
 

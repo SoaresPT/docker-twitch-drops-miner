@@ -2,7 +2,7 @@
 set -e
 
 if [ "$(id -u)" -ne 0 ]; then
-    exec /TwitchDropsMiner/TwitchDropsMiner --stdlog
+    exec /usr/local/bin/tdm-supervise
 fi
 
 USER_ID=${USER_ID:-1000}
@@ -21,4 +21,4 @@ if [ -z "$USER_NAME" ]; then
     USER_NAME=app
 fi
 
-exec gosu "$USER_NAME:$GROUP_NAME" /TwitchDropsMiner/TwitchDropsMiner --stdlog
+exec gosu "$USER_NAME:$GROUP_NAME" /usr/local/bin/tdm-supervise
