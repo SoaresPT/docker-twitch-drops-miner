@@ -63,6 +63,8 @@ RUN ln -sf /usr/local/bin/google-chrome /usr/bin/google-chrome && \
 
 # Copy binary from build stage
 COPY --chmod=777 --from=downloader /TwitchDropsMiner /TwitchDropsMiner/TwitchDropsMiner
+# The app writes its lock file here; older BuildKit creates this directory as 755.
+RUN chmod 777 /TwitchDropsMiner
 
 # Copy entrypoint script
 COPY entrypoint-webui.sh /entrypoint.sh
